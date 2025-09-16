@@ -1,0 +1,107 @@
+<!DOCTYPE struts PUBLIC
+    "-//Apache Software Foundation//DTD Struts Configuration 2.5//EN"
+    "http://struts.apache.org/dtds/struts-2.5.dtd">
+    <struts>
+      <constant name="struts.devMode" value="true" />
+   <constant name="struts.enable.DynamicMethodInvocation"
+    value="false" />
+   <constant name="struts.configuration.xml.reload" value="true" />
+   <constant name="struts.i18n.reload" value="true" />
+   
+   <package name="admin" namespace="/admin"  extends="struts-default">
+   <interceptors>
+   <interceptor name="AuthorizationInterceptor" class="com.interceptor.AuthorizationInterceptor"></interceptor>
+   <interceptor-stack name="authorizationStack">
+   <interceptor-ref name="defaultStack"/>
+   <interceptor-ref name="AuthorizationInterceptor"/>
+   </interceptor-stack>
+   </interceptors>
+   <default-interceptor-ref name="authorizationStack" />
+    <global-results>
+            <result name="login" type="redirect">/login</result>
+    </global-results>
+   <action name="dashboard" class="com.action.AdminDashboardAction">
+   <result name="success">/views/admin/dashboard.jsp</result>
+   <result name="failure">/views/unauthorized.jsp</result>
+   </action>
+   </package>
+   
+   <package name="adminTheaters" namespace="/admin/theaters" extends="admin,json-default">
+   <action name="list" class="com.action.DummyAction">
+   <result name="success">/views/admin/theaters/list.html</result>
+   </action>
+   <action name="getList" class="com.action.TheaterListAction" method="getAllTheaters">
+    <result type="json">
+     <param name="root">listTheater</param>
+    </result>
+    </action>
+    <action name="addTheaterForm">
+    <result>/views/admin/theaters/add.jsp</result>
+   </action>
+  <action name="updateTheaterForm" class="com.action.TheaterListAction" method="updateTheaterForm">
+        <result name="success">/views/admin/theaters/update.jsp</result>
+        <result name="failure" type="redirectAction">
+            <param name="actionName">list</param>
+        </result>
+    </action>
+   <action name="addTheater" class="com.action.TheaterListAction" method="createTheater">
+   <result name="success" type="json">
+            <param name="root">this</param>
+        </result>
+        <result name="failure" type="json">
+            <param name="root">this</param>
+        </result>
+   </action>
+    <action name="updateTheater" class="com.action.TheaterListAction" method="updateTheater">
+        <result name="success" type="redirectAction">
+            <param name="actionName">list</param>
+        </result>
+        <result name="failure" type="redirectAction">
+            <param name="actionName">updateTheaterForm</param>
+            <param name="theaterId">${theaterr.theater_id}</param>
+        </result>
+    </action>
+    <action name="deleTheater" class="com.action.TheaterListAction" method="deleteTheater">
+        <result name="success" type="redirectAction">
+            <param name="actionName">list</param>
+        </result>
+        <result name="error" type="redirectAction">
+            <param name="actionName">list</param>
+        </result>
+    </action>
+</package>
+
+
+<package name="adminScreens" namespace="/admin/screens" extends="admin,json-default">
+ <interceptors>
+            <interceptor-stack name="screenJsonStack">
+                <interceptor-ref name="defaultStack"/>
+                <interceptor-ref name="json"/>
+            </interceptor-stack>
+        </interceptors>
+        <default-interceptor-ref name="screenJsonStack"/>
+<action name="form">
+<result> /views/admin/screens/form.jsp</result>
+</action>
+    <action name="listScreens" class="com.action.ScreenAction" method="listScreens">
+        <result name="success">/views/admin/screens/listScreens.jsp</result>
+    </action>
+    
+   <action name="addScreenForm">
+   <result>/views/admin/screens/add.html</result>
+   </action>
+    <action name="addScreen" class="com.action.ScreenAction" method="addScreenMethod">
+            <result type="json" name="success">
+                <param name="root">screen</param>
+            </result>
+            <result type="json" name="error">
+                <param name="root">actionErrors</param>
+            </result>
+        </action>
+    
+</package>
+
+   
+   
+  
+    </struts>

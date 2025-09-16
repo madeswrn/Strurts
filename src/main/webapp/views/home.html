@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Home</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f0f2f5;
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            text-align: center;
+        }
+        h1 {
+            color: #1a202c;
+            margin-bottom: 20px;
+            font-weight: bold;
+            font-size: 2.5em;
+        }
+        .movies-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
+            justify-content: center;
+            padding: 20px 0;
+        }
+        .movie-card {
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+            transition: transform 0.2s, box-shadow 0.2s;
+            text-align: left;
+        }
+        .movie-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.15);
+        }
+        .movie-card h3 {
+            margin-top: 0;
+            color: #007bff;
+            font-size: 1.5em;
+        }
+        .movie-card p {
+            margin: 5px 0;
+            color: #555;
+        }
+        .movie-card p strong {
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Movies</h1>
+    <div id="movies-container" class="movies-grid">
+        <!-- Movies will be dynamically loaded here -->
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const moviesContainer = document.getElementById('movies-container');
+
+        fetch("getMovies")
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Network response was not ok');
+                }
+                return response.json();
+            })
+            .then(movies => {
+                if (Array.isArray(movies) && movies.length > 0) {
+                    movies.forEach(movie => {
+                        const movieCard = document.createElement('div');
+                        movieCard.classList.add('movie-card');
+                        
+                        // Set a data attribute to store the movieId
+                        movieCard.setAttribute('data-movie-id', movie.movieId);
+
+                        movieCard.innerHTML = `
+                            <h3>${movie.title}</h3>
+                            <p><strong>Duration:</strong> ${movie.duration} min</p>
+                            <p><strong>Genre:</strong> ${movie.genre}</p>
+                            <p><strong>Language:</strong> ${movie.language}</p>
+                        `;
+
+                        // Add a click event listener to the card
+                        movieCard.addEventListener('click', function() {
+                            const movieId = this.getAttribute('data-movie-id');
+                            // Redirect to the new Struts action with the movieId as a query parameter
+                            window.location.href = `home/theaters?movieId=${movieId}`;
+                        });
+                        
+                        moviesContainer.appendChild(movieCard);
+                    });
+                } else {
+                    moviesContainer.innerHTML = '<p>No movies found. Please check your database.</p>';
+                }
+            })
+            .catch(error => {
+                console.error('Error fetching movies:', error);
+                moviesContainer.innerHTML = '<p>Failed to load movies. Please try again later.</p>';
+            });
+    });
+</script>
+
+</body>
+</html>

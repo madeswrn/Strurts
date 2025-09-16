@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Theater List</title>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background: #f4f6f9;
+        margin: 0;
+        padding: 0;
+    }
+    h1 {
+        text-align: center;
+        padding: 20px;
+        color: #333;
+    }
+    .top-bar {
+        text-align: center;
+        margin: 10px;
+    }
+    .btn {
+        background: #007bff;
+        color: white;
+        border: none;
+        padding: 8px 14px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 14px;
+        transition: background 0.2s;
+    }
+    .btn:hover {
+        background: #0056b3;
+    }
+    .btn.delete {
+        background: #dc3545;
+    }
+    .btn.delete:hover {
+        background: #a71d2a;
+    }
+    .btn.update {
+        background: #28a745;
+    }
+    .btn.update:hover {
+        background: #1e7e34;
+    }
+    #theater-list {
+        max-width: 900px;
+        margin: 20px auto;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 20px;
+        padding: 10px;
+    }
+    .theater-card {
+        background: white;
+        border-radius: 12px;
+        padding: 20px;
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        transition: transform 0.2s, box-shadow 0.2s;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+    .theater-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+    }
+    .theater-id {
+        font-size: 12px;
+        color: #888;
+    }
+    .theater-name {
+        font-size: 20px;
+        font-weight: bold;
+        color: #222;
+        margin: 5px 0;
+    }
+    .theater-area {
+        font-size: 14px;
+        color: #555;
+        background: #eef3f9;
+        padding: 6px 12px;
+        border-radius: 20px;
+        display: inline-block;
+        margin-bottom: 10px;
+    }
+    .card-actions {
+        display: flex;
+        gap: 10px;
+        margin-top: auto;
+    }
+    .empty-msg, .error-msg {
+        text-align: center;
+        font-size: 16px;
+        color: #666;
+        margin-top: 30px;
+    }
+</style>
+</head>
+<body>
+<h1>Theater List</h1>
+<div class="top-bar">
+    <button class="btn" onclick="addTheater()">➕ Add Theater</button>
+</div>
+<div id="theater-list"></div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    fetch('getList.action')
+        .then(response => {
+            if (!response.ok) throw new Error('Network response was not ok');
+            return response.json();
+        })
+        .then(data => {
+            let theaterListDiv = document.getElementById('theater-list');
+            if (data && data.length > 0) {
+                let html = '';
+                data.forEach(function(theater) {
+                    html += `
+                        <div class="theater-card">
+                            <div>
+                                <div class="theater-id">ID: ${theater.theater_id}</div>
+                                <div class="theater-name">${theater.name}</div>
+                                <div class="theater-area">${theater.area}</div>
+                            </div>
+                            <div class="card-actions">
+                                <button class="btn update" onclick="updateTheater(${theater.theater_id})">Update</button>
+                                <button class="btn delete" onclick="deleteTheater(${theater.theater_id})">Delete</button>
+                            </div>
+                        </div>
+                    `;
+                });
+                theaterListDiv.innerHTML = html;
+            } else {
+                theaterListDiv.innerHTML = '<p class="empty-msg">No theaters found.</p>';
+            }
+        })
+        .catch(error => {
+            let theaterListDiv = document.getElementById('theater-list');
+            theaterListDiv.innerHTML = '<p class="error-msg">⚠️ An error occurred while fetching theater data.</p>';
+        });
+});
+
+// Placeholder functions for button actions
+function addTheater() {
+    //alert("Add Theater button clicked!");
+    // TODO: redirect to add form or open modal
+    window.location.href = "addTheaterForm.action";
+
+}
+
+function updateTheater(id) {
+    //alert("Update Theater with ID: " + id);
+    window.location.href = "updateTheaterForm.action?theaterId="+ id;
+
+}
+
+function deleteTheater(id) {
+    if (confirm("Are you sure you want to delete theater ID " + id + "?")) {
+        alert("Deleting theater with ID: " + id);
+        window.location.href = "deleTheater.action?theaterId="+id;
+    }
+}
+</script>
+</body>
+</html>

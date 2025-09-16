@@ -1,0 +1,132 @@
+<!DOCTYPE struts PUBLIC
+    "-//Apache Software Foundation//DTD Struts Configuration 2.5//EN"
+    "http://struts.apache.org/dtds/struts-2.5.dtd">
+    <struts>
+    <constant name="struts.devMode" value="true" />
+    <constant name="struts.enable.DynamicMethodInvocation"
+    value="false" />
+   <constant name="struts.configuration.xml.reload" value="true" />
+   <constant name="struts.i18n.reload" value="true" />
+    <constant name="struts.action.extension" value="" />
+   <package name="default" extends="struts-default , json-default">
+    <interceptors>
+        <interceptor name="json" class="com.interceptor.JsonInterceptor"/>
+        <interceptor-stack name="jsonStack">
+            <interceptor-ref name="json"/>
+            <interceptor-ref name="defaultStack"/>
+        </interceptor-stack>
+    </interceptors>
+   <action name="demo">
+   <result>/views/signup.jsp</result>
+   </action>
+   <action name="signUp" class="com.action.SignUpAction">
+   <interceptor-ref name="jsonStack"></interceptor-ref>
+   <result name="success" type="json">
+   <param name="root">action</param>
+   </result>
+   <result name="input" type="json">
+   <param name="root">action</param>
+   </result>
+   <result name="failure" type="json">
+   <param name="root">action</param>
+   </result>
+   </action>
+   <action name="login">
+   <result>/views/login.jsp</result>
+   </action>
+   <action name="loggin" class="com.action.LoginAction">
+     <result name="success" type="json">
+   <param name="root">action</param>
+   </result>
+   <result name="input" type="json">
+   <param name="root">action</param>
+   </result>
+   <result name="failure" type="json">
+   <param name="root">action</param>
+   </result>
+   </action>
+   <action name="home">
+   <result>/views/home.html</result>
+   </action>
+    <action name="getMovies" class="com.action.MoviesAction" method="getAllMethods">
+    
+   <result name="success" type="json">
+   <param name="root">movies</param>
+   </result>
+   <result name="failure" type="json">
+   <param name="root">movies</param>
+   </result>
+   </action>
+   </package>
+   <package name="home" namespace="/home" extends="struts-default ,json-default">
+   <interceptors>
+   <interceptor name="jwtAuthorization" class="com.interceptor.JwtAuthInterceptor"></interceptor>
+   <interceptor-stack name="roleStack">
+   <interceptor-ref name="defaultStack"></interceptor-ref>
+   <interceptor-ref name="jwtAuthorization"></interceptor-ref>
+   </interceptor-stack>
+   </interceptors>
+   <default-interceptor-ref name="roleStack"></default-interceptor-ref>
+   <global-results>
+            <result name="login" type="redirectAction">
+             <param name="actionName">login</param>
+           
+            </result>
+    </global-results>
+  <!--  <action name="index" class="com.action.HomeAction">
+    <result name="success">/views/home.html</result>
+   </action> -->
+   <action name="theaters">
+   <result>/views/home/theaters.html</result>
+   </action>
+   <action name="TheaterByMovId" class="com.action.TheatersAction" method="getTheaterByMovId">
+   <result name="success" type="json">
+   <param name="root">theaters</param>
+   </result>
+    <result name="failure" type="json">
+   <param name="root">theaters</param>
+   </result>
+   </action>
+   <action name="shows">
+   <result>/views/home/shows.html</result>
+   </action>
+   <action name="getShowByMovIdTheaId" class="com.action.ShowsAction" method ="getShowsByMovieIdTheaterId">
+   <result name="success" type="json">
+   <param name="root"> shows</param>
+   </result>
+   <result name="failure" type="json">
+   <param name="root"> shows</param>
+   </result>
+   </action>
+   <action name="book">
+   <result>/views/home/book.html</result>
+   </action>
+   <action name="getSeats" class="com.action.BookAction" method="getAllseats">
+    <result name="success" type="json">
+   <param name="root"> seats</param>
+   </result>
+   <result name="failure" type="json">
+   <param name="root"> seats</param>
+   </result>
+   </action>
+   <action name="getBookedSeats" class="com.action.BookAction" method="getAllBookedSeats">
+    <result name="success" type="json">
+   <param name="root"> bookedSeats</param>
+   </result>
+   <result name="failure" type="json">
+   <param name="root"> bookedSeats</param>
+   </result>
+   </action>
+   <action name="bookTickets" class="com.action.BookTicket" method="bookTickets">
+    <interceptor-ref name="json" />
+    <interceptor-ref name="defaultStack" />
+    <result name="success" type="json">
+        <param name="root"></param>
+    </result>
+    <result name="error" type="json">
+        <param name="root">statusMessage</param>
+    </result>
+   </action>
+   </package>
+   <include file="admin.xml">statusMessage</include>
+    </struts>

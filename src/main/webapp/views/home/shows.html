@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Shows for Theater</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f0f2f5;
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            text-align: center;
+        }
+        h2 {
+            color: #1a202c;
+            margin-bottom: 20px;
+            font-weight: bold;
+            font-size: 2em;
+        }
+        #shows-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+            padding: 20px 0;
+            justify-content: center;
+        }
+        .show-card {
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+            transition: transform 0.2s, box-shadow 0.2s;
+            text-align: left;
+        }
+        .show-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.15);
+        }
+        .show-card h3 {
+            margin: 0 0 10px;
+            color: #007bff;
+            font-size: 1.4em;
+        }
+        .show-card p {
+            margin: 5px 0;
+            color: #555;
+        }
+        .show-card p strong {
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>Shows for Movie  <span id="movieIdDisplay"></span> at Theater <span id="theaterIdDisplay"></span></h2>
+        <div id="shows-container">
+            </div>
+    </div>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const showsContainer = document.getElementById('shows-container');
+        const movieIdDisplay = document.getElementById('movieIdDisplay');
+        const theaterIdDisplay = document.getElementById('theaterIdDisplay');
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const movieId = urlParams.get('movieId');
+        const theaterId = urlParams.get('theaterId');
+        
+        // This is a placeholder; you should get the movie title and theater name
+        // from the server response in your fetch call.
+        const movieTitle = "Loading..."; 
+        const theaterName = "Loading...";
+
+        if (movieId && theaterId) {
+            movieIdDisplay.textContent = `(Movie ID: ${movieId})`;
+            theaterIdDisplay.textContent = `(Theater ID: ${theaterId})`;
+
+            fetch(`getShowByMovIdTheaId?movieId=${movieId}&theaterId=${theaterId}`)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Network response was not ok: ' + response.statusText);
+                    }
+                    return response.json();
+                })
+                .then(shows => {
+                    if (Array.isArray(shows) && shows.length > 0) {
+                        // Display the movie title and theater name from the first show object
+                        movieIdDisplay.textContent = shows[0].movie.title;
+                        theaterIdDisplay.textContent = shows[0].screen.theater.name;
+
+                        shows.forEach(show => {
+                            const showCard = document.createElement('div');
+                            showCard.classList.add('show-card');
+                            showCard.style.cursor = 'pointer'; // Make it look clickable
+                            
+                            // Store the showId and screenId on the card element
+                            showCard.dataset.showId = show.showId;
+                            showCard.dataset.screenId = show.screen.screenId;
+
+                            // Format showDate and showTime
+                            const showDate = new Date(show.showDate);
+                            const formattedDate = showDate.toLocaleDateString('en-US', {
+                                weekday: 'long', 
+                                month: 'long', 
+                                day: 'numeric'
+                            });
+                            
+                            const showTime = show.showTime.split('T')[1]; // Extracts "10:00:00"
+                            const timeParts = showTime.split(':');
+                            const hours = parseInt(timeParts[0], 10);
+                            const minutes = parseInt(timeParts[1], 10);
+
+                            // Convert 24-hour format to 12-hour format with AM/PM
+                            const ampm = hours >= 12 ? 'PM' : 'AM';
+                            const formattedHours = hours % 12 === 0 ? 12 : hours % 12;
+
+                            const formattedTime = `${formattedHours}:${minutes.toString().padStart(2, '0')} ${ampm}`;
+
+                            
+                            showCard.innerHTML = `
+                                <h3>Show Time: ${formattedTime}</h3>
+                                <p><strong>Date:</strong> ${formattedDate}</p>
+                                <p><strong>Screen:</strong> ${show.screen.name}</p>
+                            `;
+
+                            // Add click event listener to redirect
+                            showCard.addEventListener('click', () => {
+                                window.location.href = `book?showId=${show.showId}&screenId=${show.screen.screenId}`;
+                            });
+
+                            showsContainer.appendChild(showCard);
+                        });
+                    } else {
+                        showsContainer.innerHTML = '<p>No shows found for this combination.</p>';
+                    }
+                })
+                .catch(error => {
+                    console.error('Error fetching shows:', error);
+                    showsContainer.innerHTML = '<p>Failed to load shows. Please try again later.</p>';
+                });
+        } else {
+            showsContainer.innerHTML = '<p>Missing Movie ID or Theater ID in URL.</p>';
+        }
+    });
+</script>
+</body>
+</html>

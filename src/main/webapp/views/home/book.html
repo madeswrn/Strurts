@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Book Your Seats</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f0f2f5;
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            text-align: center;
+        }
+
+        h2 {
+            color: #1a202c;
+            margin-bottom: 20px;
+        }
+
+        #screen-heading {
+            border: 2px solid #ccc;
+            padding: 10px;
+            margin-bottom: 20px;
+            background-color: #eee;
+            color: #555;
+            font-weight: bold;
+        }
+
+        #seats-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        .seat {
+            width: 50px;
+            height: 50px;
+            border-radius: 5px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8em;
+            font-weight: bold;
+            color: white;
+            transition: transform 0.2s, background-color 0.2s;
+        }
+
+        .seat.Standard {
+            background-color: #4CAF50;
+        }
+
+        .seat.VIP {
+            background-color: #FFC107;
+        }
+
+        .seat.booked {
+            background-color: #ccc !important;
+            cursor: not-allowed;
+            color: #555;
+            pointer-events: none;
+        }
+
+        .seat.selected {
+            background-color: #2196F3 !important;
+            transform: scale(1.1);
+        }
+
+        .seat:not(.booked):hover {
+            transform: scale(1.1);
+        }
+
+        button {
+            padding: 10px 20px;
+            font-size: 1em;
+            cursor: pointer;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            transition: background-color 0.2s;
+        }
+
+        button:hover {
+            background-color: #0056b3;
+        }
+
+        #status-message {
+            margin-top: 20px;
+            font-weight: bold;
+            color: red;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>Select Your Seats</h2>
+        <div id="tot-seat"></div>
+        <div id="screen-heading">SCREEN</div>
+        <div id="seats-grid"></div>
+        <button id="book-button">Book Selected Seats</button>
+        <div id="status-message"></div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const seatsGrid = document.getElementById('seats-grid');
+            const bookButton = document.getElementById('book-button');
+            const statusMessage = document.getElementById('status-message');
+
+            const urlParams = new URLSearchParams(window.location.search);
+            const showId = urlParams.get('showId');
+            const screenId = urlParams.get('screenId');
+
+            if (!showId || !screenId) {
+                statusMessage.textContent = 'Error: Missing showId or screenId.';
+                return;
+            }
+
+            const selectedSeats = new Set();
+            
+            function renderSeats(allSeats, bookedSeatIds) {
+                seatsGrid.innerHTML = '';
+                allSeats.forEach(seat => {
+                    const seatElement = document.createElement('div');
+                    seatElement.classList.add('seat');
+                    seatElement.classList.add(seat.seatType.replace(/\s/g, ''));
+                    seatElement.textContent = seat.seatNumber;
+                    seatElement.dataset.seatId = seat.seatId;
+                    
+                    if (bookedSeatIds.includes(seat.seatId)) {
+                        seatElement.classList.add('booked');
+                    } else {
+                        seatElement.addEventListener('click', () => {
+                            if (selectedSeats.has(seat.seatId)) {
+                                selectedSeats.delete(seat.seatId);
+                                seatElement.classList.remove('selected');
+                            } else {
+                                selectedSeats.add(seat.seatId);
+                                seatElement.classList.add('selected');
+                            }
+                        });
+                    }
+                    seatsGrid.appendChild(seatElement);
+                });
+            }
+
+            Promise.all([
+                fetch(`getBookedSeats?showId=${showId}`).then(response => response.json()),
+                fetch(`getSeats?screenId=${screenId}`).then(response => response.json())
+            ])
+            .then(([bookedSeatsData, allSeatsData]) => {
+            	console.log("bookedSeats" + bookedSeatsData );
+            	console.log("allseats"+ allSeatsData);
+            	document.getElementById('tot-seat').textContent = `total seats : ${allSeatsData.length} and booked seats : ${bookedSeatsData.length}`;
+                const bookedSeatIds = bookedSeatsData;
+                const allSeats = allSeatsData;
+                
+                if (allSeats.length > 0) {
+                    renderSeats(allSeats, bookedSeatIds);
+                } else {
+                    statusMessage.textContent = 'No seats found for this screen.';
+                }
+            })
+            .catch(error => {
+                console.error('Error fetching data:', error);
+                statusMessage.textContent = 'Failed to load seat layout. Please try again.';
+            });
+
+            bookButton.addEventListener('click', () => {
+                if (selectedSeats.size === 0) {
+                    statusMessage.textContent = 'Please select at least one seat.';
+                    return;
+                }
+
+                const payload = {
+                    showId: showId,
+                    selectedSeatIds: Array.from(selectedSeats)
+                };
+                
+
+                fetch("bookTickets", {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(payload)
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Network response was not ok: ' + response.statusText);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    if (data.statusMessage) {
+                        statusMessage.textContent = data.statusMessage;
+                        if (data.statusMessage.includes("successful")) {
+                            selectedSeats.clear();
+                            // Refresh the seat map after a successful booking
+                            window.location.reload();
+                        }
+                    } else {
+                        statusMessage.textContent = 'Booking failed. No status message received.';
+                    }
+                })
+                .catch(error => {
+                    console.error('Error booking seats:', error);
+                    statusMessage.textContent = 'Booking failed. Please try again.';
+                });
+            });
+        });
+    </script>
+</body>
+</html>
